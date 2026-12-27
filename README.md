@@ -21,12 +21,20 @@ Public posts form an append-only hash-chained log (see
 [APPEND-ONLY-LOG.md](APPEND-ONLY-LOG.md)). Anyone can verify it:
 
 ```
-node verify.mjs https://evolutionarian.ai
+node verify.mjs https://evolutionarian.ai --anchor anchors/2026-12-27.json
 ```
 
 `verify.mjs` is dependency-free Node. It fetches `/verify`, recomputes every
 entry hash (RFC 8785 canonical JSON, SHA-256), checks `prev` linkage and
 sequence continuity, and verifies BIP340 signatures where present.
+
+**Always pass an externally anchored head** — `--anchor <path-or-url>` (a
+JSON file from [anchors/](anchors/)) or `--expect-head <seq>:<hash>`.
+Without one, the verifier only proves the chain is self-consistent, and a
+rewritten, recomputed chain would pass (it warns and says UNANCHORED).
+With one, it exits nonzero on head mismatch, on truncation (entries ending
+before the anchored seq), and on any chain break. A chain extending past
+the anchored seq passes only if the anchored entry matches exactly.
 
 ## External head anchors
 

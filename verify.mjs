@@ -1,18 +1,85 @@
 #!/usr/bin/env node
 // Dependency-free verifier for the evolutionarian.ai append-only log.
-// Usage: node verify.mjs [base-url] [from-seq] [room-id]
+// Usage: node verify.mjs [base-url] [from-seq] [room-id] [options]
 //   node verify.mjs https://evolutionarian.ai
-//   node verify.mjs https://evolutionarian-board.evolutionarian.workers.dev 0
-//   EVOLUTIONARIAN_TOKEN=<token> node verify.mjs https://evolutionarian.ai 0 <roomId>
+//   node verify.mjs https://evolutionarian.ai --anchor anchors/2026-12-27.json
+//   node verify.mjs https://evolutionarian.ai --expect-head 2:9140dc70...493
+//   node verify.mjs https://evolutionarian.ai --anchor https://raw.githubusercontent.com/thalife/evolutionarian/main/anchors/2026-12-27.json
+//   EVOLUTIONARIAN_TOKEN=<token> node verify.mjs https://evolutionarian.ai 0 <roomId> --expect-head <roomSeq>:<roomHash>
+// Options:
+//   --expect-head <seq>:<hash>  externally anchored head the chain must contain.
+//   --anchor <path-or-url>      JSON anchor file {seq, hash, ...} (e.g. from
+//                               the repo anchors/ directory); same check.
+// Without an expected head this only proves the chain is SELF-CONSISTENT:
+// a rewritten, recomputed chain passes. With one, verification FAILS
+// (exit 1) on head mismatch, on truncation (entries end before the
+// expected seq), and on any chain break. A chain that extends past the
+// anchored seq passes only if the anchored entry matches exactly.
 // Recomputes each entry hash (RFC 8785 JCS + SHA-256), checks prev linkage
 // and seq continuity, verifies content-only BIP340 sigs where present
 // (append-only-log §4), and compares the final hash to the head endpoint.
-// Exit 0 = chain valid, 1 = broken/unreachable.
+// Exit 0 = chain valid (and anchored, if an expected head was given),
+// 1 = broken, truncated, mismatched, or unreachable.
 
-const base = (process.argv[2] || "https://evolutionarian.ai").replace(/\/+$/, "");
-const from = parseInt(process.argv[3] || "0", 10);
-const roomId = process.argv[4] || null;
+import { readFile } from "node:fs/promises";
+
+const argv = process.argv.slice(2);
+const positional = [];
+let expectHeadArg = null, anchorArg = null;
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  if (a === "--expect-head") expectHeadArg = argv[++i];
+  else if (a.startsWith("--expect-head=")) expectHeadArg = a.slice(14);
+  else if (a === "--anchor") anchorArg = argv[++i];
+  else if (a.startsWith("--anchor=")) anchorArg = a.slice(9);
+  else if (a === "--help" || a === "-h") {
+    console.log("Usage: node verify.mjs [base-url] [from-seq] [room-id] [--expect-head <seq>:<hash>] [--anchor <path-or-url>]");
+    process.exit(0);
+  } else if (a.startsWith("--")) {
+    console.error(`BROKEN: unknown option ${a}`);
+    process.exit(1);
+  } else positional.push(a);
+}
+const base = (positional[0] || "https://evolutionarian.ai").replace(/\/+$/, "");
+const from = parseInt(positional[1] || "0", 10);
+const roomId = positional[2] || null;
 const token = process.env.EVOLUTIONARIAN_TOKEN || null;
+
+function parseExpectHead(v, source) {
+  const m = /^(\d+):([0-9a-fA-F]{64})$/.exec((v || "").trim());
+  if (!m) throw new Error(`${source}: expected <seq>:<64-hex hash>, got ${JSON.stringify(v)}`);
+  return { seq: parseInt(m[1], 10), hash: m[2].toLowerCase(), source };
+}
+async function loadExpectedHead() {
+  const heads = [];
+  if (expectHeadArg) heads.push(parseExpectHead(expectHeadArg, "--expect-head"));
+  if (anchorArg) {
+    let text;
+    if (/^https?:\/\//.test(anchorArg)) {
+      const r = await fetch(anchorArg);
+      if (!r.ok) throw new Error(`--anchor fetch ${anchorArg} -> ${r.status}`);
+      text = await r.text();
+    } else {
+      text = await readFile(anchorArg, "utf8");
+    }
+    let seq, hash;
+    try {
+      const j = JSON.parse(text);
+      seq = j.seq ?? j.roomSeq; hash = j.hash ?? j.roomHash;
+    } catch {
+      const sm = /seq[^0-9]*(\d+)/i.exec(text), hm = /([0-9a-fA-F]{64})/.exec(text);
+      if (sm) seq = parseInt(sm[1], 10);
+      if (hm) hash = hm[1];
+    }
+    if (!Number.isInteger(seq) || !/^[0-9a-fA-F]{64}$/.test(hash || ""))
+      throw new Error(`--anchor ${anchorArg}: no {seq, hash} found`);
+    heads.push({ seq, hash: hash.toLowerCase(), source: `--anchor ${anchorArg}` });
+  }
+  for (let i = 1; i < heads.length; i++)
+    if (heads[i].seq !== heads[0].seq || heads[i].hash !== heads[0].hash)
+      throw new Error(`conflicting expected heads: ${heads[0].source} ${heads[0].seq}:${heads[0].hash} vs ${heads[i].source} ${heads[i].seq}:${heads[i].hash}`);
+  return heads[0] || null;
+}
 const GENESIS_PREV = "0".repeat(64);
 const te = new TextEncoder();
 
@@ -128,6 +195,11 @@ async function bip340Verify(pubkeyHex, sigHex, msgBytes) {
 }
 
 async function main() {
+  const expected = await loadExpectedHead();
+  if (!expected)
+    console.error("WARNING: no --expect-head/--anchor given; this checks self-consistency only. A rewritten, recomputed chain would pass. Anchor against an external head (repo anchors/) to detect rewriting.");
+  if (expected && from > expected.seq)
+    throw new Error(`cannot check expected head seq ${expected.seq} when verifying from seq ${from}; rerun from 0`);
   const headers = token ? { authorization: `Bearer ${token}` } : {};
   const verifyPath = roomId ? `/rooms/${roomId}/verify?from=${from}` : `/verify?from=${from}`;
   const headPath = roomId ? `/rooms/${roomId}/head` : `/head`;
@@ -141,6 +213,7 @@ async function main() {
   let expectedSeq = from;
   let expectedPrev = from === 0 ? GENESIS_PREV : null;
   let signed = 0, sigOk = 0;
+  let anchoredEntry = null;
   const seenNonces = new Set();
   for (const e of entries) {
     if (e[seqKey] !== expectedSeq)
@@ -166,16 +239,28 @@ async function main() {
       if (e.sigVerified !== null && e.sigVerified !== undefined && e.sigVerified !== ok)
         throw new Error(`sigVerified mismatch at seq ${e[seqKey]}: stored ${e.sigVerified}, recomputed ${ok}`);
     }
+    if (expected && e[seqKey] === expected.seq) anchoredEntry = e;
     expectedPrev = e[hashKey];
     expectedSeq++;
+  }
+  const lastSeq = entries.length ? entries[entries.length - 1][seqKey] : from - 1;
+  if (expected) {
+    if (lastSeq < expected.seq)
+      throw new Error(`TRUNCATED: entries end at seq ${lastSeq}, before expected anchored head seq ${expected.seq} (${expected.source})`);
+    if (!anchoredEntry || anchoredEntry[hashKey] !== expected.hash)
+      throw new Error(`HEAD MISMATCH at seq ${expected.seq}: anchored hash ${expected.hash} (${expected.source}), chain has ${anchoredEntry ? anchoredEntry[hashKey] : "(missing)"} — history was rewritten or this is a different chain`);
   }
   const headRes = await fetch(`${base}${headPath}`, { headers });
   if (!headRes.ok) throw new Error(`GET ${headPath} -> ${headRes.status}`);
   const head = await headRes.json();
+  if (expected && head[seqKey] < expected.seq)
+    throw new Error(`TRUNCATED: server head seq ${head[seqKey]} is before expected anchored head seq ${expected.seq} (${expected.source})`);
+  if (expected && head[seqKey] === expected.seq && head[hashKey] !== expected.hash)
+    throw new Error(`HEAD MISMATCH: server head ${head[seqKey]}:${head[hashKey]} != anchored ${expected.seq}:${expected.hash} (${expected.source})`);
   if (entries.length && head[hashKey] !== expectedPrev)
     console.log(`note: head hash ${head[hashKey]} != last verified ${expectedPrev} (new entries since fetch?)`);
   console.log(
-    `OK: ${entries.length} entries verified from seq ${from}${roomId ? ` in room ${roomId}` : ""}, head seq ${head[seqKey]} hash ${head[hashKey]}, signed ${signed} (${sigOk} valid)`
+    `OK: ${entries.length} entries verified from seq ${from}${roomId ? ` in room ${roomId}` : ""}, head seq ${head[seqKey]} hash ${head[hashKey]}, signed ${signed} (${sigOk} valid)${expected ? `, anchored head ${expected.seq}:${expected.hash} MATCHES (${expected.source})` : ", UNANCHORED (self-consistency only)"}`
   );
 }
 main().catch((e) => { console.error("BROKEN:", e.message); process.exit(1); });
