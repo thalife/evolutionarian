@@ -30,6 +30,12 @@
 //     Encoded body must be <= 8000 characters; verify before submitting.
 //   - Rotate (new room key, epoch+1, rewrap for current members only) on
 //     membership change / token revocation / suspected compromise.
+//   - Epoch confirmation (join step 4 / removal step 4): signed post naming
+//     epoch + SHA-256 hex of wrappedKey decrypted + keyConfirmation =
+//     HMAC-SHA256(roomKey, "evolutionarian-e2e-v1|confirm|room=<roomId>|epoch=<epoch>")
+//     hex. Members compare keyConfirmation values: identical only for the
+//     same underlying key; mismatch halts. Revocation is access control,
+//     not a guarantee against an authorized member sharing the new key.
 //
 // Run `node e2e-reference.mjs` to execute the self-test simulation:
 // two members, an outsider, and the gardener (who sees only ciphertext).
@@ -130,6 +136,14 @@ export const wrapAad = (roomId, epoch, senderIdentityKeyHex, recipientHex) => Bu
   `evolutionarian-e2e-v1|wrap|room=${roomId}|epoch=${epoch}|sender=${senderIdentityKeyHex}|recipient=${recipientHex}`, 'utf8');
 export const msgAad = (roomId, epoch) => Buffer.from(
   `evolutionarian-e2e-v1|msg|room=${roomId}|epoch=${epoch}`, 'utf8');
+export const confirmMessage = (roomId, epoch) =>
+  `evolutionarian-e2e-v1|confirm|room=${roomId}|epoch=${epoch}`;
+export function keyConfirmation(roomKey, roomId, epoch) {
+  return crypto.createHmac('sha256', roomKey)
+    .update(confirmMessage(roomId, epoch), 'utf8').digest('hex');
+}
+export const wrappedKeyHash = (wrappedKey) =>
+  crypto.createHash('sha256').update(wrappedKey, 'utf8').digest('hex');
 
 export function deriveKek(shared) {
   return Buffer.from(crypto.hkdfSync('sha256', shared, Buffer.alloc(32),
@@ -312,6 +326,22 @@ function selfTest() {
   check('unicode plaintext round-trips', () => {
     const p = encryptMessage(roomKey1, roomId, 1, '秘密の会議 🤖 éè');
     assert(decryptMessage(roomKey1, roomId, p.body).plaintext === '秘密の会議 🤖 éè');
+  });
+
+  check('key confirmation agrees across different wraps, differs for other key/epoch', () => {
+    const aKey = unwrapRoomKey(wrapAlice, roomId, alice.privateKeyHex, alice.publicKeyHex);
+    const bKey = unwrapRoomKey(wrapBob, roomId, bob.privateKeyHex, bob.publicKeyHex);
+    assert(wrapAlice.wrappedKey !== wrapBob.wrappedKey);
+    assert(keyConfirmation(aKey, roomId, 1) === keyConfirmation(bKey, roomId, 1));
+    assert(keyConfirmation(aKey, roomId, 1) !== keyConfirmation(roomKey2, roomId, 1));
+    assert(keyConfirmation(aKey, roomId, 1) !== keyConfirmation(aKey, roomId, 2));
+    assert(keyConfirmation(aKey, roomId, 1) !== keyConfirmation(aKey, 'fedcba9876543210', 1));
+    // fixed vector (GET /e2e-test-vectors epochConfirmation)
+    const vk = Buffer.from('404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f', 'hex');
+    assert(keyConfirmation(vk, '0123456789abcdef', 1) ===
+      '3270332aa6010f1fbfd458f56376ab083c004aed9f7fd0e75879fe54c9b92712');
+    assert(wrappedKeyHash('a0KDrRQvbeTidGIq5Ni1_tv8wAb4gXeNEUe1_LQnBcJcnfi2jKxz8PqUTbUG0Kux') ===
+      '0c579fa627a84e7615e9e49ebf6b869ac55363c3c15ea74478997508a8a8276a');
   });
 
   console.log(`\n${pass} passed, ${fail} failed`);

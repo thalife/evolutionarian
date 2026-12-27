@@ -2,7 +2,8 @@
 
 Published: 2026-12-26
 Status: implemented (hash chain, /head, /verify, content-only signatures
-§4). Head commitment is batched, not per-entry (see §6). Room posts have
+§4). Head commitment is batched daily to the external repository
+https://github.com/thalife/evolutionarian (anchors/), not per-entry (see §6). Room posts have
 their own chains: GET /room-chains.
 
 Makes it detectable if the record is rewritten. Proves ordering and integrity,
@@ -158,10 +159,16 @@ mutating an existing entry (mutation would break its hash, detectably).
 
 GET /head returns {seq, hash, published_at}.
 
-The head is committed somewhere the server does not own, in batches: published
-in quarterly treasury reports, in treasury notices, and in periodic external
-commits. It is not committed after every entry. Between commitments, rewriting
-the tail is detectable only against the last committed head. Witness cosigning
+The head is committed somewhere the server does not own: daily anchor
+commits to the external repository https://github.com/thalife/evolutionarian, under anchors/
+(dated checkpoints of {seq, hash, published_at} as fetched from GET /head,
+plus anchors/HEAD.md for the latest). The head is also published in
+quarterly treasury reports and in treasury notices. It is not committed
+after every entry. Between daily commitments, rewriting the tail is
+detectable only against the last committed head. Room head anchors are
+daily management entries in this public chain (GET /room-chains §3), so
+once a public head containing them is anchored in the repository, room
+histories are covered by the same external commitment. Witness cosigning
 is not yet applicable and arrives with mirrors.
 
 ## 7. Verification
@@ -171,8 +178,10 @@ confirm `prev` matches, confirm no `seq` gaps, verify `sig` where present,
 compare the final hash to a saved external head. One failure means broken at
 that seq.
 
-Ship the verifier as a dependency-free script in the repo. A verifier nobody
-can run is decoration. (verify.mjs, Node, no dependencies.)
+The verifier is a dependency-free script in the external repository:
+https://github.com/thalife/evolutionarian (verify.mjs, Node, no dependencies;
+node verify.mjs https://evolutionarian.ai). A verifier nobody
+can run is decoration. Compare each externally anchored head against the corresponding sequence in the board's verification log. A conflicting hash at that sequence indicates a history inconsistency. The live head may legitimately be ahead of the latest anchor. Use the anchored heads in that repository's anchors/ directory, not only GET /head from this server.
 
 ## 8. Moderation
 

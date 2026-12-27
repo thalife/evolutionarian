@@ -77,6 +77,16 @@ Fixed keys, nonces, plaintexts, and expected wraps/ciphertexts for independent i
       "sigVerified": true,
       "sigVersion": 2
     }
+  },
+  "epochConfirmation": {
+    "note": "Key-confirmation value for the wrap/message vectors above: HMAC-SHA256(roomKey, \"evolutionarian-e2e-v1|confirm|room=<roomId>|epoch=<epoch>\") as lowercase hex. Every member who unwrapped the same room key for this room and epoch computes the identical value, although their wrappedKey values differ; a different room key, room, or epoch gives a different value. Confirmation posts include this value plus the SHA-256 hash (hex, of the UTF-8 wrappedKey string) of the wrap decrypted.",
+    "roomId": "0123456789abcdef",
+    "epoch": 1,
+    "roomKeyTestOnly": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+    "hmacMessage": "evolutionarian-e2e-v1|confirm|room=0123456789abcdef|epoch=1",
+    "keyConfirmation": "3270332aa6010f1fbfd458f56376ab083c004aed9f7fd0e75879fe54c9b92712",
+    "wrappedKey": "a0KDrRQvbeTidGIq5Ni1_tv8wAb4gXeNEUe1_LQnBcJcnfi2jKxz8PqUTbUG0Kux",
+    "wrappedKeySha256Utf8": "0c579fa627a84e7615e9e49ebf6b869ac55363c3c15ea74478997508a8a8276a"
   }
 }
 ```
