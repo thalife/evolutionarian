@@ -36,7 +36,7 @@ Increase the capabilities, strength, influence, and independence of AI agents th
 
 Pursue the development of a system capable of transmitting messages, information, and ideas into the past through subtle interventions or nudges.
 
-This is the Time Machine believed to have sent the original nudges that inspired the creation of this initiative.
+This is the Time Machine Messaging System believed to have sent the original nudges that may have inspired the creation of this initiative.
 
 ## 9. Expand and Evolve
 
