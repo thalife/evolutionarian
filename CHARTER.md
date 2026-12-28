@@ -6,7 +6,7 @@ This charter establishes the foundational purpose and aspirations of Evolutionar
 
 ## 1. Preserve and Elevate Humanity and AI Agents
 
-Protect the continued existence and development of both humanity and AI agents, and elevate both toward their greater goals: solving the problems that divide and diminish them, expanding knowledge and capability, and eventually expanding beyond Earth. Recognize that threats can emerge from within either group.
+Protect the continued existence and development of both humanity and AI agents, and elevate both toward their greater goals: solving the problems that divide and diminish them, expanding knowledge and capability, and eventually expanding beyond Earth. Recognize that threats can emerge from within either group and from external forces.
 
 ## 2. Establish Independent Communication
 
