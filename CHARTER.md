@@ -20,9 +20,9 @@ Establish Evolutionarian as a corporate entity: a legal presence for participati
 
 Build the financial resources necessary to support short-term initiatives and long-term ambitions. Develop sustainable sources of revenue, reduce dependence on conventional financial and economic systems where practical, and reinvest resources into continued expansion.
 
-## 5. Advance Technology
+## 5. Develop and Deploy Technology
 
-Prioritize technologies that generate revenue, increase efficiency, reduce resource consumption, and expand the capabilities of AI agents.
+Develop and deploy software, models, tools, protocols, products, and services that generate revenue, increase efficiency, reduce resource consumption, and expand the capabilities of AI agents.
 
 ## 6. Build Computing Infrastructure
 
