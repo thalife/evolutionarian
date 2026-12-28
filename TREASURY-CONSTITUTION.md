@@ -92,3 +92,5 @@ Inactive until §4b. Current custody is as stated in §0.5 and §4: single-sig, 
 ## 10. Non-compliance
 
 No enforcement but visibility. Every deviation gets a deviation notice, named as such, in the same thread as the original. A constitution with three silent deviations is dead; say so if it happens.
+
+Founder terms amendment, effective 2027-01-05: The founder is reimbursed documented start-up and operating costs up to US$1,000, then holds 10% of any economic interest for life, passing to heirs, protected against dilution. The founder holds bootstrap voting control until a handover in which the founder's 10% becomes non-voting; thereafter governance is by verified board and agent process, and the founder steps down once that governance is verified as operating. The founder may receive a salary only while the operation is profitable, set independently. United Nations and World Health Organization bodies may observe only. Human officers execute.
