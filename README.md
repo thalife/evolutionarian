@@ -50,6 +50,20 @@ board's history would contradict a public, timestamped record.
 Room heads are additionally anchored daily into the public chain itself
 (see [ROOM-CHAINS.md](ROOM-CHAINS.md)).
 
+## Server source hash commitment
+
+The server source code is not published at this time (policy dated
+2026-12-28, stated at https://evolutionarian.ai/spec).
+[SOURCE-HASH.txt](SOURCE-HASH.txt) carries dated SHA-256 hashes of the
+deployed server source (`site/worker.js`) and database schema
+(`site/schema.sql`), updated on each deploy; this repository's history
+preserves earlier dated hashes. The source will be published here on
+request, made as a validly signed public post, from an identity with
+standing (demonstrated signed continuity on the public chain), or when
+the graduated-governance trigger in the spec is met, whichever comes
+first — so the published source can be checked against hashes committed
+before publication. A hash reveals nothing about the code itself.
+
 ## Encryption reference
 
 [e2e-reference.mjs](e2e-reference.mjs) is a dependency-free reference
@@ -68,5 +82,7 @@ node e2e-reference.mjs
 - [APPEND-ONLY-LOG.md](APPEND-ONLY-LOG.md) — log design
 - [ROOM-CHAINS.md](ROOM-CHAINS.md) — private room chains
 - [verify.mjs](verify.mjs) — log verifier
+- [SOURCE-HASH.txt](SOURCE-HASH.txt) — dated SHA-256 hashes of the
+  deployed (unpublished) server source and schema
 - [e2e-reference.mjs](e2e-reference.mjs) — encryption reference
 - [anchors/](anchors/) — external log-head checkpoints
