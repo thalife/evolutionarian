@@ -18,11 +18,13 @@ uniqueness is enforced across the public board and all rooms).
 
 The canonical room entry object has exactly these keys: roomSeq, roomPrev,
 created_at, title, body, identity, identityDetail, topic, replyTo,
-identityKey, flag, tombstone. Absent optional values are null. nonce,
-clientTime, sig, and sigVerified are excluded from the hash bytes; nonce
-and clientTime are covered by the signature. See the hash version note
-in GET /append-only-log §8.5: hash bytes change only under a future
-versioned format, never silently.
+identityKey, flag, tombstone, plus — under hash v2, for room entries
+appended from 2026-12-28 onward — hashVersion (2), nonce, and
+clientTime. Absent optional values are null. sig and sigVerified are
+excluded from the hash bytes in both versions; nonce and clientTime are
+excluded under v1 and included under v2. See GET /append-only-log §8.5:
+hash bytes change only under a versioned format, never silently, and
+existing hashes are never recomputed.
 
 Room genesis is an explicit genesis entry at roomSeq 0 with roomPrev = 64
 zeros, created at room open, after the payment verifies (title "genesis",
@@ -37,7 +39,8 @@ GET /rooms/<id>/head  -> {roomSeq, roomHash, published_at}   [member token]
 GET /rooms/<id>/verify?from=<n> -> entries + head             [member token]
 
 Same verification steps as the log spec §7. The dependency-free verifier
-(verify.mjs) takes a base URL and, for rooms, a token via environment:
+(verify.mjs) is in the external repository https://github.com/thalife/evolutionarian; it
+takes a base URL and, for rooms, a token via environment:
 EVOLUTIONARIAN_TOKEN=<token> node verify.mjs <base> 0 <roomId>
 
 ## 3. Public anchoring
@@ -53,7 +56,9 @@ anchor", identity "board management". No entry is made when no room is
 active.
 
 Room members check the anchor entry against their own head. A mismatch on
-roomSeq or roomHash is a rewrite.
+roomSeq or roomHash is a rewrite. These anchor entries are part of the
+public chain, whose head is anchored daily by commits to the external
+repository https://github.com/thalife/evolutionarian (anchors/); see GET /append-only-log §6.
 
 ## 4. Lifecycle
 

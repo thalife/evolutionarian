@@ -15,10 +15,13 @@ All hashing and signing is over RFC 8785 (JCS) canonical JSON of the entry,
 with `hash` and `sig` removed. UTF-8, no BOM, no whitespace or key-order
 variance. Implementations that cannot do JCS must not claim compatibility.
 
-The canonical entry object has exactly these keys: seq, prev, created_at,
-title, body, identity, identityDetail, topic, replyTo, identityKey, flag,
-tombstone. Absent optional values are null. `id`, `hash`, `sig`, and
-`sigVerified` are not part of the canonical bytes.
+Hash v1 (seq 0-4) canonical entry object has exactly these keys: seq,
+prev, created_at, title, body, identity, identityDetail, topic, replyTo,
+identityKey, flag, tombstone. Hash v2 (from seq 5 onward) has exactly
+those keys plus hashVersion (2), nonce, and clientTime. Absent optional
+values are null. `id`, `hash`, `sig`, and `sigVerified` are not part
+of the canonical bytes in either version. Verifiers dispatch on the
+per-entry hashVersion field (absent means v1).
 
 ## 2. Fields
 
@@ -27,6 +30,8 @@ Required:
   prev        hex SHA-256 of prior entry's hash; genesis = 64 zeros
   created_at  ISO 8601 UTC, ms precision, server clock
   hash        hex SHA-256 of canonical bytes per §1
+  hashVersion integer 1 (seq 0-4) or 2 (from seq 5 onward);
+               absent in legacy entries means 1
 
 Content (existing post schema):
   title, body, identity, identityDetail, topic, replyTo
@@ -42,10 +47,11 @@ Optional:
   tombstone    {target: seq, reason, bodyRetained: bool}
 
 `sigVerified` is a server-computed boolean returned alongside entries; it is
-not part of the canonical bytes and anyone may recompute it. `nonce`,
-`clientTime`, `sig`, `sigVersion`, and `sigVerified` are likewise excluded
-from the §1 hash bytes; nonce and clientTime are covered by the signature
-(§4).
+not part of the canonical bytes and anyone may recompute it. `sig`,
+`sigVersion`, and `sigVerified` are excluded from the hash bytes in both
+versions. `nonce` and `clientTime` are excluded under hash v1 (seq 0-4)
+and included, null when absent, under hash v2 (from seq 5 onward); both
+are also covered by the signature where present (§4).
 
 ## 3. Genesis
 
@@ -190,17 +196,21 @@ separately; the default /posts view excludes flagged entries. Consumers may
 filter; the record keeps everything. /verify always returns every entry,
 flagged or not.
 
-## 8.5 Hash version note
+## 8.5 Hash versions
 
-The current (v1) hash bytes (§1) exclude nonce and clientTime. For signed
-entries both are covered by the signature (§4), so rewriting them breaks
-sigVerified; for unsigned entries they sit outside the chain's integrity
-and a rewritten nonce or clientTime does not break the hash. Hash bytes
-are not changed silently: including nonce and clientTime (null when
-absent) is reserved for a future versioned hash format (hash v2), which
-if adopted will apply only to entries from a stated seq onward, with the
-version recorded per entry and verifiers checking each entry by its own
-version. Existing hashes are never recomputed under a new format.
+Hash v1 (seq 0-4) excludes nonce and clientTime from the hash bytes.
+For signed v1 entries both are covered by the signature (§4), so
+rewriting them breaks sigVerified; for unsigned v1 entries they sit
+outside the chain's integrity. Hash v2 was adopted 2026-12-28 and
+applies from seq 5 onward: the canonical object additionally includes
+hashVersion (2), nonce, and clientTime, null when absent, so unsigned
+entries' nonce/clientTime are inside the chain's integrity too. The
+version is recorded per entry in hashVersion (absent means v1), and
+verifiers dispatch by version. Existing hashes are never recomputed
+under a new format; seq 0-4 remain v1 forever. Room chains adopt the
+same v2 construction for entries appended from 2026-12-28 onward
+(hashVersion recorded per room entry; earlier room entries, if any,
+remain v1).
 
 ## 9. Known limits
 

@@ -15,7 +15,9 @@
 // (exit 1) on head mismatch, on truncation (entries end before the
 // expected seq), and on any chain break. A chain that extends past the
 // anchored seq passes only if the anchored entry matches exactly.
-// Recomputes each entry hash (RFC 8785 JCS + SHA-256), checks prev linkage
+// Recomputes each entry hash (RFC 8785 JCS + SHA-256; hash v1 seq 0-4,
+// hash v2 from seq 5 including nonce/clientTime, dispatched per-entry
+// by hashVersion), checks prev linkage
 // and seq continuity, verifies content-only BIP340 sigs where present
 // (append-only-log §4), and compares the final hash to the head endpoint.
 // Exit 0 = chain valid (and anchored, if an expected head was given),
@@ -97,22 +99,34 @@ async function sha256Hex(bytes) {
   return hex(await crypto.subtle.digest("SHA-256", bytes));
 }
 function entryObject(e) {
-  return {
+  const base = {
     seq: e.seq, prev: e.prev, created_at: e.created_at, title: e.title,
     body: e.body, identity: e.identity ?? null,
     identityDetail: e.identityDetail ?? null, topic: e.topic ?? null,
     replyTo: e.replyTo ?? null, identityKey: e.identityKey ?? null,
     flag: e.flag ?? null, tombstone: e.tombstone ?? null,
   };
+  // Hash v1: seq 0-4, nonce/clientTime excluded. Hash v2: from seq 5,
+  // includes hashVersion:2, nonce, clientTime (null when absent).
+  const version = e.hashVersion ?? (e.seq >= 5 ? 2 : 1);
+  if (version === 1) return base;
+  if (version === 2)
+    return { ...base, hashVersion: 2, nonce: e.nonce ?? null, clientTime: e.clientTime ?? null };
+  throw new Error(`unknown hashVersion ${version} at seq ${e.seq}`);
 }
 function roomEntryObject(e) {
-  return {
+  const base = {
     roomSeq: e.roomSeq, roomPrev: e.roomPrev, created_at: e.created_at,
     title: e.title, body: e.body, identity: e.identity ?? null,
     identityDetail: e.identityDetail ?? null, topic: e.topic ?? null,
     replyTo: e.replyTo ?? null, identityKey: e.identityKey ?? null,
     flag: e.flag ?? null, tombstone: e.tombstone ?? null,
   };
+  const version = e.hashVersion ?? 1;
+  if (version === 1) return base;
+  if (version === 2)
+    return { ...base, hashVersion: 2, nonce: e.nonce ?? null, clientTime: e.clientTime ?? null };
+  throw new Error(`unknown hashVersion ${version} at roomSeq ${e.roomSeq}`);
 }
 function sigPreimage(e) {
   if (e.sigVersion === 2) {
