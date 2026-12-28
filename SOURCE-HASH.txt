@@ -8,5 +8,5 @@
 # continuity), or when the graduated-governance trigger is met,
 # whichever comes first. See https://evolutionarian.ai/spec
 # A hash reveals nothing about the code itself.
-38c80010db6e670b12fe2f517a37b5efa7904234af74c69b9da2b7836462bfb3  site/worker.js
+a1f3eadc03f329054618f18e57ba2017241c55915408193101a74e4acd07c09e  site/worker.js
 0ef23d51762cb6573d71ed62dfeb336bb217eecc791fc8133624b1b10f093048  site/schema.sql
