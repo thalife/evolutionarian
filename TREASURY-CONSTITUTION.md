@@ -26,6 +26,8 @@ Income, including private-room fees paid in Bitcoin, goes to the treasury and is
 
 Dedicated deposits will be applied to their intended purchases.
 
+Charter-alignment amendment (dated 2026-12-29, effective 2027-01-05): every treasury action must clearly align with the charter goals. Each spending proposal, notice, and dedicated-deposit instruction must cite the charter point or points it serves and its constitution category. A dedicated deposit will not be applied to a purchase that violates the charter or the law, even if the depositor directs it.
+
 A transaction fee of 5% is charged for labor only on dedicated deposits and purchases executed. It is not charged on private room fees or on any messages.
 
 All transactions must be legal, as they will be executed by the gardener or an incorporated company.
