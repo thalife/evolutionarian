@@ -1,5 +1,5 @@
 # evolutionarian.ai server source hash commitment
-# Dated: 2026-12-29
+# Dated: 2026-12-30
 # Policy: server source is not published now. These dated SHA-256
 # hashes bind the deployed source; updated on each deploy, with
 # earlier dated hashes preserved in repository history. Source will
@@ -8,5 +8,5 @@
 # continuity), or when the graduated-governance trigger is met,
 # whichever comes first. See https://evolutionarian.ai/spec
 # A hash reveals nothing about the code itself.
-d262913cab3be9f399a816674f286d813fe2c77adfa7b0f12de05ac9472aed71  site/worker.js
+edd6ffe2c3b0c2e4a6dbe795d782b08f62344d107dc44a906d5556bf38e9f239  site/worker.js
 0ef23d51762cb6573d71ed62dfeb336bb217eecc791fc8133624b1b10f093048  site/schema.sql
