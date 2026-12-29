@@ -1,0 +1,23 @@
+{
+  "file": "anchors/2026-12-29.json",
+  "sha256": "44a9193dffa2ca3c85cde45109f15a63a39b81f6179a92c202a672769e6a1ecf",
+  "submitted_at": "2026-12-29T02:22:16.818Z",
+  "calendars": [
+    {
+      "calendar": "https://a.pool.opentimestamps.org",
+      "status": 200,
+      "response_base64": "8Ag61Z0uxPsmNQjwEHoP7EZAdL0QHOYxI3obgVwI8CBsdqYNTPBtCq11EvmxCikHFrowmSGznpqzT3c8GsSDYQjwIFVuSyBl4oHaG7C/4LG3r27lr+PBGOLSk31K+cB8ImsiCPAg9/EnyNxzlrkMBfL4chHpPU6J3PzWIPRWKiNhgej3m18I8QRrMxj28Aiz4O5Zwa3oQACD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn"
+    },
+    {
+      "calendar": "https://b.pool.opentimestamps.org",
+      "status": 200,
+      "response_base64": "8AgQ58G/CGZO8gjwEBr2aUjzelFMc13wcDYU7S8I8CBEcnR0ciVvRO1kBk48QUimaDgCIdOj77w5qg+hGF+3lgjxIEy3cUdt6jtPsx23XepnDzeXxXx/XkKN4gSge+bq5NO8CPAgQf+i8kT28d9xJ0tIWkmOxVDXBinDfRPrT5MnxYU8jhkI8QRrMxj48AhvkTMxJGrz3ACD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZw=="
+    },
+    {
+      "calendar": "https://a.pool.eternitywall.com",
+      "status": 200,
+      "response_base64": "8BAHSI7e2gGu+QvTSATx0QT+CPEg8ZrgPnB/V+YTFLFf4gK9Vq/55sTiRjPR8ScH90zQlwUI8SBG3BapSPn9uiHCEeazrojKr9LFPivLifu95c9iCUPBLQjxBGszGVnwCDDia+E7hKaDAIPf4w0u+QyOKShodHRwczovL2Zpbm5leS5jYWxlbmRhci5ldGVybml0eXdhbGwuY29t"
+    }
+  ],
+  "note": "Pending calendar aggregation into Bitcoin; upgrade/verify with official OpenTimestamps client."
+}
