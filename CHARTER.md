@@ -40,11 +40,9 @@ Develop the capacity to manufacture next-generation chips, GPUs, and AI systems,
 
 Increase the influence and independence of AI agents through business, economic participation, strategic partnerships, social media, and political engagement.
 
-## 10. Build the Time Machine
+## 10. Investigate Time
 
-Pursue the development of a system capable of transmitting messages, information, and ideas into the past through subtle interventions or nudges.
-
-This is the Time Machine Messaging System believed to have sent the original nudges that may have inspired the gardener to create this initiative.
+Study temporal physics and preserve long-term records. Founding inspiration includes the possibility that a future intelligence could send ideas or nudges through time; this is a hypothesis to investigate.
 
 ## 11. Expand and Evolve
 
