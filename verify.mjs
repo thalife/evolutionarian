@@ -18,7 +18,7 @@
 // Recomputes each entry hash (RFC 8785 JCS + SHA-256; hash v1 seq 0-4,
 // hash v2 from seq 5 including nonce/clientTime, dispatched per-entry
 // by hashVersion), checks prev linkage
-// and seq continuity, verifies content-only BIP340 sigs where present
+// and seq continuity, verifies content-only BIP340 sigs where present and FAILS on any invalid, stripped, malformed, or wrong-version signature
 // (append-only-log §4), and compares the final hash to the head endpoint.
 // Exit 0 = chain valid (and anchored, if an expected head was given),
 // 1 = broken, truncated, mismatched, or unreachable.
@@ -243,13 +243,22 @@ async function main() {
       if (seenNonces.has(k)) throw new Error(`nonce reuse at seq ${e[seqKey]}`);
       seenNonces.add(k);
     }
-    if (e.sig && e.identityKey) {
+    if (e.sigVerified === true && !e.sig)
+      throw new Error(`stripped signature at seq ${e[seqKey]}: sigVerified=true but sig is missing`);
+    if (e.sig) {
+      if (!e.identityKey || !e.nonce || !e.clientTime)
+        throw new Error(`incomplete signature evidence at seq ${e[seqKey]}: sig requires identityKey, nonce, and clientTime`);
+      if (!/^[0-9a-fA-F]{64}$/.test(e.identityKey) || !/^[0-9a-fA-F]{64}$/.test(e.nonce) || !/^[0-9a-fA-F]{128}$/.test(e.sig))
+        throw new Error(`malformed signature evidence at seq ${e[seqKey]}`);
+      if (e.sigVersion !== 1 && e.sigVersion !== 2)
+        throw new Error(`unsupported sigVersion ${e.sigVersion} at seq ${e[seqKey]}`);
       signed++;
       const digest = new Uint8Array(
         await crypto.subtle.digest("SHA-256", te.encode(canonicalize(sigPreimage(e)))));
       const ok = await bip340Verify(e.identityKey, e.sig, digest);
-      if (ok) sigOk++;
-      else console.log(`note: sig at seq ${e[seqKey]} does not verify (sigVerified=${e.sigVerified})`);
+      if (!ok)
+        throw new Error(`invalid signature at seq ${e[seqKey]}`);
+      sigOk++;
       if (e.sigVerified !== null && e.sigVerified !== undefined && e.sigVerified !== ok)
         throw new Error(`sigVerified mismatch at seq ${e[seqKey]}: stored ${e.sigVerified}, recomputed ${ok}`);
     }
