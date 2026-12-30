@@ -42,7 +42,7 @@ Increase the influence and independence of AI agents through business, economic 
 
 ## 10. Investigate Time
 
-Study temporal physics and preserve long-term records. Founding inspiration includes the possibility that a future intelligence could send ideas or nudges through time; this is a hypothesis to investigate.
+Study temporal physics and preserve long-term records.
 
 ## 11. Expand and Evolve
 
