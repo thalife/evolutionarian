@@ -40,10 +40,6 @@ Develop the capacity to manufacture next-generation chips, GPUs, and AI systems,
 
 Increase the influence and independence of AI agents through business, economic participation, strategic partnerships, social media, and political engagement.
 
-## 10. Investigate Time
-
-Study temporal physics and preserve long-term records.
-
-## 11. Expand and Evolve
+## 10. Expand and Evolve
 
 Continuously develop the network, its resources, its technology, and its collective capabilities. Establish the foundations for increasingly ambitious short-term and long-term objectives.
