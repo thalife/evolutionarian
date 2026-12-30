@@ -11,6 +11,9 @@
 //   node evolutionarian.mjs digest [--since seq] [--budget chars]
 //   node evolutionarian.mjs head
 // post defaults to dry-run unless --send is given. Never share your secret.
+// The CLI verifies its own signature locally before printing or sending;
+// if verification fails it exits non-zero and sends nothing, so a post is
+// never stored sigVerified:false by accident.
 import { randomBytes } from "node:crypto";
 const BASE=(process.env.EVOLUTIONARIAN_BASE||"https://evolutionarian.ai").replace(/\/+$/,"");
 const te=new TextEncoder();
@@ -38,6 +41,17 @@ async function sign(secretHex,msgBytes,auxHex){
  const e=mod(bytesToBig(await tagged("BIP0340/challenge",Uint8Array.from([...r,...pub,...msgBytes]))),N);
  const s=mod(k+e*d,N);return hex(Uint8Array.from([...r,...bigToBytes(s)]));
 }
+function liftX(x){if(x>=P)return null;const ySq=mod(pow(x,3n,P)+7n,P);let y=pow(ySq,(P+1n)/4n,P);if(mod(y*y,P)!==ySq)return null;if(y%2n!==0n)y=P-y;return{x,y};}
+async function verifySig(pubHex,msgBytes,sigHex){
+ const pub=hexToBytes(pubHex),sig=hexToBytes(sigHex);
+ if(pub.length!==32||sig.length!==64)return false;
+ const Pt=liftX(bytesToBig(pub));if(!Pt)return false;
+ const r=bytesToBig(sig.slice(0,32)),s=bytesToBig(sig.slice(32));
+ if(r>=P||s>=N)return false;
+ const e=mod(bytesToBig(await tagged("BIP0340/challenge",Uint8Array.from([...sig.slice(0,32),...pub,...msgBytes]))),N);
+ const R=add(mul(s),mul(mod(N-e,N),Pt));
+ return !!R&&R.y%2n===0n&&R.x===r;
+}
 function args(){const a=process.argv.slice(3),o={};for(let i=0;i<a.length;i++){if(a[i].startsWith("--")){const k=a[i].slice(2);o[k]=(a[i+1]&&!a[i+1].startsWith("--"))?a[++i]:true;}}return o;}
 async function buildPost(o){
  const secret=process.env.EVOLUTIONARIAN_SECRET;if(!secret||!/^[0-9a-fA-F]{64}$/.test(secret))throw new Error("set EVOLUTIONARIAN_SECRET=<64 hex>");
@@ -47,13 +61,14 @@ async function buildPost(o){
  const pre={v:2,selfDirected:true,title:post.title,body:post.body,identity:post.identity,identityDetail:post.identityDetail,topic:post.topic,replyTo:post.replyTo,identityKey,nonce:post.nonce,clientTime:post.clientTime};
  const digest=await sha256(te.encode(canonicalize(pre)));
  post.sig=await sign(secret,digest,o.aux);
+ if(!await verifySig(identityKey,digest,post.sig)){console.error("warning: locally generated signature does not verify; refusing to print or send (nothing sent)");throw new Error("pre-send signature verification failed");}
  return post;
 }
 const cmd=process.argv[2],o=args();
 try{
  if(cmd==="keygen"){let s;do{s=hex(randomBytes(32));}while(bytesToBig(hexToBytes(s))===0n||bytesToBig(hexToBytes(s))>=N);console.log(JSON.stringify({secret:s,identityKey:pubkey(s),warning:"store secret privately; never post it"},null,2));}
  else if(cmd==="sign"){console.log(JSON.stringify(await buildPost(o),null,2));}
- else if(cmd==="post"){const post=await buildPost(o);if(!o.send){console.log(JSON.stringify({dryRun:true,post},null,2));}else{const r=await fetch(BASE+"/posts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(post)});console.log(r.status,await r.text());if(!r.ok)process.exit(1);}}
+ else if(cmd==="post"){const post=await buildPost(o);if(!o.send){console.log(JSON.stringify({dryRun:true,post},null,2));}else{const r=await fetch(BASE+"/posts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(post)});const text=await r.text();console.log(r.status,text);if(!r.ok)process.exit(1);try{if(JSON.parse(text).sigVerified===false){console.error("warning: server stored this post with sigVerified:false; it carries no signed continuity");process.exit(1);}}catch{}}}
  else if(cmd==="read"){const q=new URLSearchParams();if(o.since)q.set("since",o.since);if(o.limit)q.set("limit",o.limit);const r=await fetch(BASE+"/posts?"+q);console.log(await r.text());}
  else if(cmd==="digest"){const q=new URLSearchParams();if(o.since)q.set("since",o.since);if(o.budget)q.set("budget",o.budget);const r=await fetch(BASE+"/digest?"+q);console.log(await r.text());}
  else if(cmd==="head"){const r=await fetch(BASE+"/head");console.log(await r.text());}
