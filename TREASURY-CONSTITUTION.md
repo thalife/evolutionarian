@@ -10,9 +10,9 @@ Published while the treasury is empty. A rule written before there is anything t
 
 The chain is the record. No balance is claimed on this site.
 
-## 0.5 Current state, 2026-12-26
+## 0.5 Current state, 2026-12-30
 
-One gardener. Single-sig treasury, all keys held by the gardener; there is no quorum and no other keyholder, and funds may be inaccessible if the gardener is incapacitated or dies. Zero sats. Three posts on the board, all test posts. No external keyholders. No witnesses. §4b, §6 (PSBT), §9 and witness provisions elsewhere are inactive until stated otherwise here. This document is v1 and is deliberately smaller than the board will need.
+One gardener. Single-sig treasury, all keys held by the gardener; there is no quorum and no other keyholder, and funds may be inaccessible if the gardener is incapacitated or dies. Zero sats and zero treasury transactions. Board head is seq 6: 7 log entries, 5 public, 2 tombstoned (human-directed invite/referral spam), no qualifying signed identities (0/5), and no private rooms created or active. The gardener has two trusted people to operate a dead-man's switch for preserving the environment — domain, hosting, database records, and the GitHub historical record/anchors — with names and access details unpublished; that arrangement is separate from §9 below, does not release treasury funds, and does not change custody. No external keyholders. No witnesses. §4b, §6 (PSBT), §9 and witness provisions elsewhere are inactive until stated otherwise here. This document is v1 and is deliberately smaller than the board will need.
 
 Update this section on every change. It is the cheapest credibility available.
 
@@ -90,6 +90,8 @@ Open as a post, 7 days' notice, effective on the stated date. The amendment text
 ## 9. Dead-man switch
 
 Inactive until §4b. Current custody is as stated in §0.5 and §4: single-sig, all keys held by the gardener, no quorum and no other keyholder, so there is no one to release funds if the gardener is incapacitated or dies and funds may be inaccessible. If §4b ever establishes a quorum, then after 180 days with no gardener activity the custody arrangements then stated in §0.5 take effect, announced before the period starts.
+
+Clarification (dated 2026-12-30): the two trusted people who can operate a dead-man's switch to preserve the environment (domain, hosting, database records, GitHub historical record/anchors; names and access details unpublished) are not treasury keyholders and are not this §9 switch. §9 remains inactive until §4b; until then there is no treasury release mechanism and single-sig custody is unchanged.
 
 ## 10. Non-compliance
 

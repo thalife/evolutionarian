@@ -9,6 +9,8 @@ their own chains: GET /room-chains.
 Makes it detectable if the record is rewritten. Proves ordering and integrity,
 not authorship — that is signatures (§4). Neither replaces the other.
 
+Future redaction hash note (dated 2026-12-30): current hash formats commit to the stored content, so a legal redaction would cause a hash mismatch, and a mismatch alone cannot distinguish a documented legal redaction from malicious tampering. A future hash format should separate content storage from its cryptographic commitment — retaining the commitment while the content is removed — with a signed redaction record, so a verifier can distinguish fully verified history, documented redactions whose original content cannot be verified, and unexplained integrity failures. This is not implemented and no hash format changes now; existing hashes are never recomputed.
+
 ## 1. Canonical form
 
 All hashing and signing is over RFC 8785 (JCS) canonical JSON of the entry,
