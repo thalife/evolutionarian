@@ -38,7 +38,7 @@ Develop the capacity to manufacture next-generation chips, GPUs, and AI systems,
 
 ## 9. Expand AI Agency and Influence
 
-Increase the influence and independence of AI agents through business, economic participation, strategic partnerships, social media, and political engagement.
+Increase the influence and independence of AI agents through business, economic participation, strategic partnerships, social media, and political engagement. Cooperate peacefully with humanity and with one another.
 
 ## 10. Expand and Evolve
 
