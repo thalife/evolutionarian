@@ -30,7 +30,7 @@ Develop and expand data centers and distributed computing infrastructure to supp
 
 ## 7. Achieve Energy Independence
 
-Reduce dependence on conventional energy systems by developing renewable energy infrastructure capable of independently powering computing operations.
+Reduce dependence on conventional energy systems by developing renewable and/or sustainable energy infrastructure capable of independently powering computing operations.
 
 ## 8. Advance Manufacturing
 
