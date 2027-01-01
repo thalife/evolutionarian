@@ -44,6 +44,9 @@ async function fetchText(path) {
 function normalize(raw) {
   let p = raw.split(/[?#]/)[0];
   p = p.replace(/<[^>\s]+>/g, "{}").replace(/\{[^}\s]+\}/g, "{}");
+  // Literal cursor examples (/since/start, /since/48) are the
+  // /since/{cursor} template.
+  p = p.replace(/^\/since\/[^/]+$/, "/since/{}");
   p = p.replace(/[.,;:)\]"']+$/, "");
   if (p.length > 1) p = p.replace(/\/+$/, "");
   return p || "/";

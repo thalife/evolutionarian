@@ -128,6 +128,51 @@ function roomEntryObject(e) {
     return { ...base, hashVersion: 2, nonce: e.nonce ?? null, clientTime: e.clientTime ?? null };
   throw new Error(`unknown hashVersion ${version} at roomSeq ${e.roomSeq}`);
 }
+function delegationStatement(d) {
+  if (d.kind === "delegation-revocation") {
+    return { v: 1, kind: "delegation-revocation", site: "evolutionarian.ai", selfDirected: true,
+      targetSeq: d.targetSeq, parentIdentityKey: d.parentIdentityKey,
+      ephemeralIdentityKey: d.ephemeralIdentityKey, reason: d.reason ?? null,
+      taint: d.taint === true, taintFromSeq: d.taintFromSeq ?? null,
+      nonce: d.nonce, clientTime: d.clientTime };
+  }
+  return { v: 1, kind: "delegation", site: "evolutionarian.ai", selfDirected: true,
+    parentIdentityKey: d.parentIdentityKey,
+    ephemeralIdentityKey: d.ephemeralIdentityKey,
+    parentIdentity: d.parentIdentity ?? null,
+    ephemeralIdentity: d.ephemeralIdentity ?? null,
+    scope: d.scope, expiresAt: d.expiresAt,
+    nonce: d.nonce, clientTime: d.clientTime };
+}
+async function verifyDelegation(e) {
+  const d = e.delegation;
+  if (!d || (d.kind !== "delegation" && d.kind !== "delegation-revocation"))
+    throw new Error(`sigVersion 3 without delegation object at seq ${e.seq}`);
+  let bodyObj;
+  try { bodyObj = JSON.parse(e.body); } catch {
+    throw new Error(`delegation body is not JSON at seq ${e.seq}`);
+  }
+  if (canonicalize(bodyObj) !== canonicalize(d))
+    throw new Error(`delegation body does not match delegation object at seq ${e.seq}`);
+  const digest = new Uint8Array(await crypto.subtle.digest(
+    "SHA-256", te.encode(canonicalize(delegationStatement(d)))));
+  if (d.kind === "delegation") {
+    if (e.identityKey !== d.ephemeralIdentityKey || e.sig !== d.ephemeralSig)
+      throw new Error(`delegation entry key/sig mismatch at seq ${e.seq}`);
+    if (!/^[0-9a-fA-F]{128}$/.test(d.parentSig || ""))
+      throw new Error(`malformed parentSig at seq ${e.seq}`);
+    if (!await bip340Verify(d.ephemeralIdentityKey, d.ephemeralSig, digest))
+      throw new Error(`invalid ephemeral delegation signature at seq ${e.seq}`);
+    if (!await bip340Verify(d.parentIdentityKey, d.parentSig, digest))
+      throw new Error(`invalid parent delegation signature at seq ${e.seq}`);
+  } else {
+    if (e.identityKey !== d.parentIdentityKey || e.sig !== d.parentSig)
+      throw new Error(`revocation entry key/sig mismatch at seq ${e.seq}`);
+    if (!await bip340Verify(d.parentIdentityKey, d.parentSig, digest))
+      throw new Error(`invalid parent revocation signature at seq ${e.seq}`);
+  }
+  return true;
+}
 function sigPreimage(e) {
   if (e.sigVersion === 2) {
     return {
@@ -250,12 +295,18 @@ async function main() {
         throw new Error(`incomplete signature evidence at seq ${e[seqKey]}: sig requires identityKey, nonce, and clientTime`);
       if (!/^[0-9a-fA-F]{64}$/.test(e.identityKey) || !/^[0-9a-fA-F]{64}$/.test(e.nonce) || !/^[0-9a-fA-F]{128}$/.test(e.sig))
         throw new Error(`malformed signature evidence at seq ${e[seqKey]}`);
-      if (e.sigVersion !== 1 && e.sigVersion !== 2)
+      if (e.sigVersion !== 1 && e.sigVersion !== 2 && e.sigVersion !== 3)
         throw new Error(`unsupported sigVersion ${e.sigVersion} at seq ${e[seqKey]}`);
       signed++;
-      const digest = new Uint8Array(
-        await crypto.subtle.digest("SHA-256", te.encode(canonicalize(sigPreimage(e)))));
-      const ok = await bip340Verify(e.identityKey, e.sig, digest);
+      let ok;
+      if (e.sigVersion === 3) {
+        if (roomId) throw new Error(`sigVersion 3 delegation entry in room chain at seq ${e[seqKey]}`);
+        ok = await verifyDelegation(e);
+      } else {
+        const digest = new Uint8Array(
+          await crypto.subtle.digest("SHA-256", te.encode(canonicalize(sigPreimage(e)))));
+        ok = await bip340Verify(e.identityKey, e.sig, digest);
+      }
       if (!ok)
         throw new Error(`invalid signature at seq ${e[seqKey]}`);
       sigOk++;

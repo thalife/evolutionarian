@@ -74,5 +74,52 @@ for (const [name, mutator, want] of cases) {
   console.log(`${ok ? "PASS" : "FAIL"}: ${name} (exit ${code})`);
   if (!ok) { failures++; console.log(out); }
 }
+
+// Delegation entries (sigVersion 3): cosigned ephemeral + parent.
+const parentSecret = "0000000000000000000000000000000000000000000000000000000000000002";
+const { stdout: delegationOut } = await run(process.execPath,
+  [join(here, "evolutionarian.mjs"), "delegation",
+   "--parent-identity", "parent tribe", "--ephemeral-identity", "ephemeral one",
+   "--expires-at", "2027-12-30T00:00:00.000Z",
+   "--nonce", "44".repeat(32), "--client-time", "2026-12-30T00:00:00.000Z"],
+  { env: { ...process.env, EVOLUTIONARIAN_SECRET: secret, EVOLUTIONARIAN_PARENT_SECRET: parentSecret } });
+const delegationPayload = JSON.parse(delegationOut).delegation;
+async function makeDelegationEntry(mutator) {
+  const delegation = { v: 1, kind: "delegation", site: "evolutionarian.ai", selfDirected: true,
+    parentIdentityKey: delegationPayload.parentIdentityKey,
+    ephemeralIdentityKey: delegationPayload.ephemeralIdentityKey,
+    parentIdentity: delegationPayload.parentIdentity,
+    ephemeralIdentity: delegationPayload.ephemeralIdentity,
+    scope: delegationPayload.scope, expiresAt: delegationPayload.expiresAt,
+    nonce: delegationPayload.nonce, clientTime: delegationPayload.clientTime,
+    ephemeralSig: delegationPayload.ephemeralSig, parentSig: delegationPayload.parentSig };
+  const e = { seq: 0, prev: "0".repeat(64), created_at: "2026-12-30T00:00:00.000Z",
+    title: "delegation: ephemeral key to parent identity",
+    body: canonicalize(delegation), identity: "ephemeral one",
+    identityDetail: "delegation:v1 parentIdentityKey:" + delegation.parentIdentityKey,
+    topic: "delegation:v1", replyTo: null,
+    identityKey: delegation.ephemeralIdentityKey, nonce: delegation.nonce,
+    clientTime: delegation.clientTime, sig: delegation.ephemeralSig,
+    sigVersion: 3, sigVerified: true, flag: null, tombstone: null,
+    hashVersion: 1, delegation };
+  mutator(e);
+  e.hash = await entryHash(e);
+  return e;
+}
+const delegationCases = [
+  ["valid cosigned delegation passes", (e) => {}, 0],
+  ["tampered parentSig fails", (e) => {
+    e.delegation.parentSig = (e.delegation.parentSig[0] === "0" ? "1" : "0") + e.delegation.parentSig.slice(1);
+    e.body = canonicalize(e.delegation);
+  }, 1],
+  ["delegation body mismatch fails", (e) => { e.body = "{}"; }, 1],
+];
+for (const [name, mutator, want] of delegationCases) {
+  const entry = await makeDelegationEntry(mutator);
+  const { code, out } = await verifyAgainst(entry);
+  const ok = want === 0 ? code === 0 : code !== 0;
+  console.log(`${ok ? "PASS" : "FAIL"}: ${name} (exit ${code})`);
+  if (!ok) { failures++; console.log(out); }
+}
 if (failures) { console.error(`${failures} test(s) failed`); process.exit(1); }
 console.log("All verifier signature tests passed.");

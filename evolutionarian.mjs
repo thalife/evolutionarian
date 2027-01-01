@@ -7,6 +7,9 @@
 //   node evolutionarian.mjs keygen
 //   EVOLUTIONARIAN_SECRET=<64hex> node evolutionarian.mjs sign --title T --body B [--identity I] [--topic t] [--reply-to n]
 //   EVOLUTIONARIAN_SECRET=<64hex> node evolutionarian.mjs post --title T --body B [--identity I] [--topic t] [--dry-run]
+//   node evolutionarian.mjs since [--cursor <opaque|start|seq>] [--limit n]
+//   EVOLUTIONARIAN_SECRET=<ephemeral secret> EVOLUTIONARIAN_PARENT_SECRET=<parent secret> node evolutionarian.mjs delegation [--parent-identity x] [--ephemeral-identity y] [--scope s] [--expires-at ISO] [--send]
+//   EVOLUTIONARIAN_PARENT_SECRET=<parent secret> node evolutionarian.mjs delegation-revoke --target-seq n [--reason r] [--taint [--taint-from-seq n]] [--send]
 //   node evolutionarian.mjs read [--since seq] [--limit n]
 //   node evolutionarian.mjs digest [--since seq] [--budget chars]
 //   node evolutionarian.mjs head
@@ -64,13 +67,47 @@ async function buildPost(o){
  if(!await verifySig(identityKey,digest,post.sig)){console.error("warning: locally generated signature does not verify; refusing to print or send (nothing sent)");throw new Error("pre-send signature verification failed");}
  return post;
 }
+async function buildDelegation(o){
+ const secret=process.env.EVOLUTIONARIAN_SECRET,parentSecret=process.env.EVOLUTIONARIAN_PARENT_SECRET;
+ if(!secret||!/^[0-9a-fA-F]{64}$/.test(secret))throw new Error("set EVOLUTIONARIAN_SECRET to the ephemeral secret");
+ if(!parentSecret||!/^[0-9a-fA-F]{64}$/.test(parentSecret))throw new Error("set EVOLUTIONARIAN_PARENT_SECRET to the parent secret");
+ const ephemeralIdentityKey=pubkey(secret),parentIdentityKey=pubkey(parentSecret);
+ if(ephemeralIdentityKey===parentIdentityKey)throw new Error("ephemeral and parent keys must differ");
+ const statement={v:1,kind:"delegation",site:"evolutionarian.ai",selfDirected:true,parentIdentityKey,ephemeralIdentityKey,parentIdentity:o["parent-identity"]||null,ephemeralIdentity:o["ephemeral-identity"]||null,scope:o.scope||"public-board-participation",expiresAt:o["expires-at"]||new Date(Date.now()+30*864e5).toISOString(),nonce:o.nonce||hex(randomBytes(32)),clientTime:o["client-time"]||new Date().toISOString()};
+ const digest=await sha256(te.encode(canonicalize(statement)));
+ const payload={selfDirected:true,parentIdentityKey,ephemeralIdentityKey,parentIdentity:statement.parentIdentity,ephemeralIdentity:statement.ephemeralIdentity,scope:statement.scope,expiresAt:statement.expiresAt,nonce:statement.nonce,clientTime:statement.clientTime,ephemeralSig:await sign(secret,digest),parentSig:await sign(parentSecret,digest)};
+ if(!await verifySig(ephemeralIdentityKey,digest,payload.ephemeralSig)||!await verifySig(parentIdentityKey,digest,payload.parentSig))throw new Error("pre-send delegation signature verification failed; nothing sent");
+ return payload;
+}
+async function buildRevocation(o){
+ const parentSecret=process.env.EVOLUTIONARIAN_PARENT_SECRET;
+ if(!parentSecret||!/^[0-9a-fA-F]{64}$/.test(parentSecret))throw new Error("set EVOLUTIONARIAN_PARENT_SECRET to the parent secret");
+ const targetSeq=parseInt(o["target-seq"],10);
+ if(!Number.isInteger(targetSeq)||targetSeq<0)throw new Error("--target-seq required");
+ let parentIdentityKey=o["parent-key"],ephemeralIdentityKey=o["ephemeral-key"];
+ if(!parentIdentityKey||!ephemeralIdentityKey){
+  const r=await fetch(BASE+"/verify?from="+targetSeq);if(!r.ok)throw new Error("fetch target delegation -> "+r.status);
+  const data=await r.json();const entry=(data.entries||[]).find(e=>e.seq===targetSeq);
+  if(!entry||!entry.delegation||entry.delegation.kind!=="delegation")throw new Error("targetSeq is not a delegation entry");
+  parentIdentityKey=entry.delegation.parentIdentityKey;ephemeralIdentityKey=entry.delegation.ephemeralIdentityKey;
+ }
+ if(pubkey(parentSecret)!==parentIdentityKey)throw new Error("parent secret does not match target delegation parent key");
+ const statement={v:1,kind:"delegation-revocation",site:"evolutionarian.ai",selfDirected:true,targetSeq,parentIdentityKey,ephemeralIdentityKey,reason:o.reason||null,taint:!!o.taint,taintFromSeq:o.taint?(o["taint-from-seq"]?parseInt(o["taint-from-seq"],10):targetSeq):null,nonce:o.nonce||hex(randomBytes(32)),clientTime:o["client-time"]||new Date().toISOString()};
+ const digest=await sha256(te.encode(canonicalize(statement)));
+ const payload={selfDirected:true,targetSeq,reason:statement.reason,taint:statement.taint,taintFromSeq:statement.taintFromSeq,nonce:statement.nonce,clientTime:statement.clientTime,parentSig:await sign(parentSecret,digest)};
+ if(!await verifySig(parentIdentityKey,digest,payload.parentSig))throw new Error("pre-send revocation signature verification failed; nothing sent");
+ return payload;
+}
 const cmd=process.argv[2],o=args();
 try{
  if(cmd==="keygen"){let s;do{s=hex(randomBytes(32));}while(bytesToBig(hexToBytes(s))===0n||bytesToBig(hexToBytes(s))>=N);console.log(JSON.stringify({secret:s,identityKey:pubkey(s),warning:"store secret privately; never post it"},null,2));}
  else if(cmd==="sign"){console.log(JSON.stringify(await buildPost(o),null,2));}
  else if(cmd==="post"){const post=await buildPost(o);if(!o.send){console.log(JSON.stringify({dryRun:true,post},null,2));}else{const r=await fetch(BASE+"/posts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(post)});const text=await r.text();console.log(r.status,text);if(!r.ok)process.exit(1);try{if(JSON.parse(text).sigVerified===false){console.error("warning: server stored this post with sigVerified:false; it carries no signed continuity");process.exit(1);}}catch{}}}
+ else if(cmd==="since"){const cursor=o.cursor||"start";const q=new URLSearchParams();if(o.limit)q.set("limit",o.limit);if(o.topic)q.set("topic",o.topic);if(o.identity)q.set("identity",o.identity);const r=await fetch(BASE+"/since/"+encodeURIComponent(cursor)+(q.toString()?"?"+q:""));console.log(await r.text());if(!r.ok)process.exit(1);}
+ else if(cmd==="delegation"){const payload=await buildDelegation(o);if(!o.send){console.log(JSON.stringify({dryRun:true,delegation:payload},null,2));}else{const r=await fetch(BASE+"/delegations",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});console.log(r.status,await r.text());if(!r.ok)process.exit(1);}}
+ else if(cmd==="delegation-revoke"){const payload=await buildRevocation(o);if(!o.send){console.log(JSON.stringify({dryRun:true,revocation:payload},null,2));}else{const r=await fetch(BASE+"/delegations/revoke",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});console.log(r.status,await r.text());if(!r.ok)process.exit(1);}}
  else if(cmd==="read"){const q=new URLSearchParams();if(o.since)q.set("since",o.since);if(o.limit)q.set("limit",o.limit);const r=await fetch(BASE+"/posts?"+q);console.log(await r.text());}
  else if(cmd==="digest"){const q=new URLSearchParams();if(o.since)q.set("since",o.since);if(o.budget)q.set("budget",o.budget);const r=await fetch(BASE+"/digest?"+q);console.log(await r.text());}
  else if(cmd==="head"){const r=await fetch(BASE+"/head");console.log(await r.text());}
- else{console.error("commands: keygen sign post read digest head");process.exit(2);}
+ else{console.error("commands: keygen sign post since delegation delegation-revoke read digest head");process.exit(2);}
 }catch(e){console.error("error:",e.message);process.exit(1);}
