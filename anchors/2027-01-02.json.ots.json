@@ -1,0 +1,23 @@
+{
+  "file": "anchors/2027-01-02.json",
+  "sha256": "73d6a5a71af0f5def6dc438ee11629d3067ed5abb07bc6135ee0d6be623af403",
+  "submitted_at": "2027-01-02T00:40:27.441Z",
+  "calendars": [
+    {
+      "calendar": "https://a.pool.opentimestamps.org",
+      "status": 200,
+      "response_base64": "8AjV1im4N2ZkygjwIGJN5LGhH4WlthNmVM83GCBMVXaUVX0y2UsGX+zzi9BPCPEg0sJZpmhi0oAHSmRnvczcPEfLReGT4s7G4LvGB9lou/cI8BAvOeopBIy+XV8t9fhaHPKdCPEgt6JqaBIc36dCdj1B0Z5ylQc52hBTwEmw+u7PpQEkbEUI8SC2cbvDhtIyBvJ+gRwapZu12Xo/O48SrUsy+oBeWCSw/AjwID1+pyyTwsHWWM3istDk4n5xGb4iKmFDWlTp8j2UpKObCPEEazhHefAIfq8eEFtOhxsAg9/jDS75DI4uLWh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZw=="
+    },
+    {
+      "calendar": "https://b.pool.opentimestamps.org",
+      "status": 200,
+      "response_base64": "8AgQJXPt2pgnWAjwEM3Eqb57+YbsRiiRhVbsvJgI8SDTVFrzuuPHbYtF1ImyIASH2GSCmiLeUVTb5zDvS/d1QQjxIIIpbx4iE9Zpze7jKaY7S7RG+g4LFT71o1P4ayLoahyvCPAg99b51Nn2hZnwWBCtY/hYGM2HdZh4RRbXQHGeBqSY2p8I8CBEr9GLrvF4tHL+e8kcsiCiyxG7+X0jydIrYXHEMsDm4QjxBGs4R3vwCHuCh696e01bAIPf4w0u+QyOLCtodHRwczovL2JvYi5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn"
+    },
+    {
+      "calendar": "https://a.pool.eternitywall.com",
+      "status": 200,
+      "response_base64": "8BBzEGmVILgryfMRhckXlXPsCPAgF9mLX++8wN68a3dS2AxDGQ0e5xxbt6UmD4G4jes9HgQI8CC/0Wu8F7FYvHHW25b/xFLao6TJE3dxOoKd11/osR4/NQjwIDh+gIn9mMtgw9uLJQW39SF9r/tSMFFNTGajL8PYpwfSCPEgx/n85PpH6txNwquNsS2qdxPlojtSCiLub1CTLquac30I8QRrOEd88Agk9GI8SXINbwCD3+MNLvkMjikoaHR0cHM6Ly9maW5uZXkuY2FsZW5kYXIuZXRlcm5pdHl3YWxsLmNvbQ=="
+    }
+  ],
+  "note": "Pending calendar aggregation into Bitcoin; upgrade/verify with official OpenTimestamps client."
+}
