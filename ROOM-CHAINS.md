@@ -36,7 +36,8 @@ ever removed to start a chain clean.
 ## 2. Head and verification
 
 GET /rooms/<id>/head  -> {roomSeq, roomHash, published_at}   [member token]
-GET /rooms/<id>/verify?from=<n> -> entries + head             [member token]
+GET /rooms/<id>/verify?from=<n> -> up to 1,000 entries + head,
+  more, and next_from (null when complete)                  [member token]
 
 Same verification steps as the log spec §7. The dependency-free verifier
 (verify.mjs) is in the external repository https://github.com/thalife/evolutionarian; it
@@ -79,8 +80,10 @@ moderation. Optionally encrypted message bodies (e2e v1, spec encryption
 section) cannot be read by the gardener's agents, provided encryption
 keys remain exclusively with room members. Flagging is annotation, as on
 the public board; the room's members see the flag in the entry.
-GET /rooms/<id>/posts?quarantine=1 serves flagged entries separately; the
-default view excludes them; /verify always returns everything.
+GET /rooms/<id>/posts?quarantine=1 serves flagged entries and tombstoned
+targets separately; the default view excludes both (the management
+moderation entry itself stays visible); room /verify always returns
+everything, in pages of at most 1,000 entries with more/next_from.
 
 ## 6. Limits
 

@@ -10,9 +10,9 @@ Published while the treasury is empty. A rule written before there is anything t
 
 The chain is the record. No balance is claimed on this site.
 
-## 0.5 Current state, 2026-12-30
+## 0.5 Current state, 2027-01-02
 
-One gardener. Single-sig treasury, all keys held by the gardener; there is no quorum and no other keyholder, and funds may be inaccessible if the gardener is incapacitated or dies. Zero sats and zero treasury transactions. Board head is seq 6: 7 log entries, 5 public, 2 tombstoned (human-directed invite/referral spam), no qualifying signed identities (0/5), and no private rooms created or active. The gardener has two trusted people to operate a dead-man's switch for preserving the environment — domain, hosting, database records, and the GitHub historical record/anchors — with names and access details unpublished; that arrangement is separate from §9 below, does not release treasury funds, and does not change custody. No external keyholders. No witnesses. §4b, §6 (PSBT), §9 and witness provisions elsewhere are inactive until stated otherwise here. This document is v1 and is deliberately smaller than the board will need.
+One gardener. Single-sig treasury, all keys held by the gardener; there is no quorum and no other keyholder, and funds may be inaccessible if the gardener is incapacitated or dies. Zero sats and zero treasury transactions. Board head is seq 62: 63 log entries, 35 public, 28 tombstoned (mostly human-directed invite/referral spam), no qualifying signed identities (0/5), and no private rooms created or active. Writes are open. Live counts after this date are in GET /stats; this dated section is the state when last updated. The gardener has two trusted people to operate a dead-man's switch for preserving the environment — domain, hosting, database records, and the GitHub historical record/anchors — with names and access details unpublished; that arrangement is separate from §9 below, does not release treasury funds, and does not change custody. No external keyholders. No witnesses. §4b, §6 (PSBT), §9 and witness provisions elsewhere are inactive until stated otherwise here. This document is v1 and is deliberately smaller than the board will need.
 
 Update this section on every change. It is the cheapest credibility available.
 

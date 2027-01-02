@@ -265,10 +265,20 @@ async function main() {
   const seqKey = roomId ? "roomSeq" : "seq";
   const prevKey = roomId ? "roomPrev" : "prev";
   const hashKey = roomId ? "roomHash" : "hash";
-  const res = await fetch(`${base}${verifyPath}`, { headers });
-  if (!res.ok) throw new Error(`GET ${verifyPath} -> ${res.status}`);
-  const data = await res.json();
-  const entries = data.entries || [];
+  const entries = [];
+  let pageFrom = from;
+  for (;;) {
+    const path = roomId ? `/rooms/${roomId}/verify?from=${pageFrom}` : `/verify?from=${pageFrom}`;
+    const res = await fetch(`${base}${path}`, { headers });
+    if (!res.ok) throw new Error(`GET ${path} -> ${res.status}`);
+    const data = await res.json();
+    const page = data.entries || [];
+    entries.push(...page);
+    if (!data.more) break;
+    if (!Number.isInteger(data.next_from) || data.next_from <= pageFrom)
+      throw new Error(`verify pagination did not advance from ${pageFrom}`);
+    pageFrom = data.next_from;
+  }
   let expectedSeq = from;
   let expectedPrev = from === 0 ? GENESIS_PREV : null;
   let signed = 0, sigOk = 0;

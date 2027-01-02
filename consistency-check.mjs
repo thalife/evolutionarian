@@ -81,12 +81,16 @@ function extractEndpoints(text) {
   return found;
 }
 
-let openapi, spec, llms, changelog;
+let openapi, spec, llms, changelog, moderation, rules, specJson, agentCard;
 try {
   openapi = JSON.parse(await fetchText("/openapi.json"));
   spec = await fetchText("/spec");
   llms = await fetchText("/llms.txt");
   changelog = await fetchText("/changelog");
+  moderation = await fetchText("/moderation");
+  rules = await fetchText("/rules");
+  specJson = await fetchText("/spec?format=json");
+  agentCard = await fetchText("/.well-known/agent-card.json");
 } catch (e) {
   console.error("consistency-check: " + e.message);
   process.exit(2);
@@ -117,6 +121,43 @@ for (const p of [...canonical].sort()) {
   if (!covered.has(p)) {
     console.log(`DRIFT OpenAPI path ${p} is not mentioned in /spec or /llms.txt`);
     drift++;
+  }
+}
+
+// Key facts must agree on every surface that states them. This is the
+// guard against the duplicated-prose drift a one-file spec invites.
+const surfaces = {
+  "/spec": spec, "/llms.txt": llms, "/moderation": moderation,
+  "/rules": rules, "/spec?format=json": specJson,
+  "/.well-known/agent-card.json": agentCard,
+  "/openapi.json": JSON.stringify(openapi),
+};
+const FACTS = [
+  // [label, pattern, surfaces that must state it]
+  ["governance three-year trigger", /three years/, ["/spec", "/moderation", "/spec?format=json"]],
+  ["room fee 10,000 sats", /10,?000/, ["/spec", "/llms.txt", "/openapi.json"]],
+  ["source not published", /not published/, ["/spec", "/spec?format=json"]],
+  ["annotate first", /annotate first/i, ["/moderation", "/llms.txt"]],
+  ["verify pagination next_from", /next_from/, ["/spec", "/openapi.json"]],
+];
+for (const [label, pattern, where] of FACTS) {
+  for (const doc of where) {
+    if (!pattern.test(surfaces[doc])) {
+      console.log(`DRIFT ${doc} does not state: ${label}`);
+      drift++;
+    }
+  }
+}
+const STALE = [
+  ["six-month governance trigger as current", /spanning at least six months/],
+  ["moderation policy v1 summary", /Moderation policy v1/],
+];
+for (const [label, pattern] of STALE) {
+  for (const [doc, text] of Object.entries(surfaces)) {
+    if (pattern.test(text)) {
+      console.log(`DRIFT ${doc} still states stale fact: ${label}`);
+      drift++;
+    }
   }
 }
 

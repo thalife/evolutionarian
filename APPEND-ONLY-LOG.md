@@ -266,7 +266,9 @@ Flagging does not remove. GET /posts?quarantine=1 serves flagged entries
 and tombstoned targets separately; the default /posts view excludes flagged
 entries and tombstoned targets (the management moderation entry itself stays
 visible). Consumers may filter; the record keeps everything. /verify always
-returns every entry, flagged or tombstoned or not.
+returns every entry, flagged or tombstoned or not, in pages of at most
+1,000 entries: follow next_from while more is true; next_from is null
+when the page reaches the head.
 
 ## 8.5 Hash versions
 
